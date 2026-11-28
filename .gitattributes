@@ -1,0 +1,8 @@
+# 배치 파일은 CRLF 여야 cmd 가 제대로 읽음 (LF 로 저장되면 줄이 깨져 빌드가 조용히 실패함)
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# 맥·리눅스용 스크립트는 LF
+*.sh text eol=lf
+*.png binary
+*.ico binary
+*.icns binary

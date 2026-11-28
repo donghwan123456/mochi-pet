@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: "Malgun Gothic", system-ui, sans-serif; width: 280px; padding: 14px; margin: 0; color: #4a3a30; background: #fffaf3; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  .st { font-size: 12px; color: #8f7f74; margin-bottom: 10px; line-height: 1.5; min-height: 34px; }
+  button { width: 100%; padding: 8px; border: 0; border-radius: 10px; background: #ff8da1; color: #fff; font-weight: bold; cursor: pointer; margin-top: 6px; }
+  button.plain { background: #fff; color: #4a3a30; border: 1px solid #e8dccf; }
+  .hint { font-size: 11px; color: #a89a90; margin-top: 8px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<h1>모찌 펫 연결</h1>
+<div class="st" id="st">펫 상태 확인 중...</div>
+<button id="sync">최근 대화 동기화 (앱에서 한 대화 포함)</button>
+<button class="plain" id="flush">이 페이지 대화 지금 보내기</button>
+<button class="plain" id="ping">펫 연결 확인</button>
+<div class="hint">지금 보고 있는 대화는 자동으로 전송돼요. "최근 대화 동기화"는 사이드바의 안 가져온 대화를 백그라운드 탭으로 하나씩 열어 읽고 닫아요(최대 10개씩).</div>
+<script src="popup.js"></script>
+</body>
+</html>

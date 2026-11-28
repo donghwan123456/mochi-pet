@@ -20,6 +20,18 @@ def _read(sub, user):
         c = json.loads(info.read_text(encoding="utf-8"))
     except Exception:
         return None
+    # 모양이 어긋난 캐릭터 하나(이름이 없거나 형식이 다름) 때문에 펫 전체가 안 켜지는 일이 없게 그 캐릭터만 건너뜀
+    if not isinstance(c, dict) or not isinstance(c.get("name"), str) or not c["name"].strip():
+        return None
+    if not isinstance(c.get("sprite") or "", str):
+        return None
+    for k in ("tagline", "story", "traits"):        # 글이어야 할 칸에 null·숫자가 들어 있으면 빈 글로
+        if not isinstance(c.get(k), str):
+            c[k] = ""
+    if not isinstance(c.get("voice"), str) or not c["voice"].strip():
+        c["voice"] = DEFAULT_VOICE
+    if not isinstance(c.get("lines"), dict):
+        c.pop("lines", None)
     c["id"] = sub.name
     c["user"] = user
     c["dir"] = str(sub)
@@ -57,7 +69,11 @@ def get(cid):
     for c in allc:
         if c["id"] == cid:
             return c
-    return allc[0]
+    if allc:
+        return allc[0]
+    # 캐릭터 폴더를 하나도 읽지 못한 경우에도 (코드로 그리는) 기본 모찌로 계속 동작
+    return {"id": "mochi", "name": "모찌", "user": False, "dir": "", "sprite_path": None, "tagline": "", "story": "",
+            "traits": "", "voice": DEFAULT_VOICE, "pixel": False}
 
 
 def add_custom(image_path, name=None, story=""):

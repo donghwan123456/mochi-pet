@@ -1,0 +1,4 @@
+# 배포 파일(exe / app)을 만들 때만 필요
+-r requirements.txt
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10

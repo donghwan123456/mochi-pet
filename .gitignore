@@ -18,8 +18,17 @@ dist/
 # ---- 사용자 데이터 (혹시 폴더 안에 생겼을 때)
 settings.json
 memory.json
+memory_auto.json
+memory_archive.json
 chat_log.jsonl
 sent.json
+reminders.json
+web_inbox.jsonl
+error.log
+error.old.log
+
+# ---- 개인 작업 메모 (내 PC 경로가 들어 있음)
+TODO.md
 
 # ---- 에디터/OS
 .vscode/

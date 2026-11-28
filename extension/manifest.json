@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "모찌 펫 연결 (ChatGPT · Claude 대화 동기화)",
+  "version": "1.0",
+  "description": "chatgpt.com / claude.ai 에서 나눈 대화를 내 PC의 바탕화면 펫에게 보내 기억하게 해요. 외부로는 아무것도 보내지 않아요.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["http://127.0.0.1:47321/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"], "js": ["common.js", "chatgpt.js"], "run_at": "document_idle" },
+    { "matches": ["https://claude.ai/*"], "js": ["common.js", "claude.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_title": "모찌 펫 연결", "default_popup": "popup.html" }
+}

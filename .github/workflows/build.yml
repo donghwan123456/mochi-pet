@@ -1,0 +1,351 @@
+# 올릴 때마다 Windows · macOS 에서 시험하고 배포 파일을 만든다.
+#   - main 에 올리면: '자동 빌드(ci-latest)' 릴리스에 최신 파일·점검 결과·화면 사진·기록을 올려 둠 (시험용, 실패한 결과도 올라감)
+#   - v1.2.3 같은 태그를 올리면: Windows 빌드가 성공했을 때만 그 버전의 릴리스를 만들고, Mac 파일은 Mac 빌드가 모두 성공했을 때만 붙임
+# 실패 원인은 로그인 없이도 볼 수 있게 한 줄 알림(annotation)과 ci-latest 릴리스의 기록 파일로 남긴다.
+# 구글 캘린더 '바로 추가'용 등록 파일(credentials.json)은 저장소에 없으므로 여기서 만든 파일에는 들어가지 않는다.
+# (넣고 싶으면 저장소 Settings → Secrets 에 GOOGLE_CREDENTIALS_JSON 이라는 이름으로 그 파일 내용을 넣으면 됨.
+#  그러면 누구나 받을 수 있는 릴리스 파일 안에 그 등록 정보가 들어간다는 점은 알고 정할 것)
+name: build
+
+on:
+  push:
+    branches: [main, "ci/**"]     # ci/로 시작하는 브랜치: main 을 건드리지 않고 빌드만 시험 (결과는 ci-probe 릴리스에)
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+    steps:
+      - uses: actions/checkout@v6
+      # 버전을 끝자리까지 고정: 개발·시험한 것과 같은 파이썬(= 같은 Tk 8.6)으로 만든다.
+      # 3.14.7 부터 Windows 설치본의 Tk 가 9.0 으로 바뀌어 창·휠·입력 동작이 달라지므로, 올리려면 화면 동작을 다시 확인할 것
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14.6"
+      - name: Install
+        shell: bash
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python -m pip install --quiet --upgrade pip
+          if ! .venv/Scripts/python -m pip install -r requirements-dev.txt > install-windows.txt 2>&1; then
+            tail -40 install-windows.txt
+            echo "::error title=install windows::$(tail -12 install-windows.txt | tr '\r\n' '  ' | cut -c1-900)"
+            exit 1
+          fi
+          if [ -n "$GOOGLE_CREDENTIALS_JSON" ]; then printf '%s' "$GOOGLE_CREDENTIALS_JSON" > credentials.json; fi
+          echo "::notice title=environment windows::$(.venv/Scripts/python -c "import tkinter, platform; r = tkinter.Tk(); r.withdraw(); print('Tk', r.tk.call('info', 'patchlevel'), '| Python', platform.python_version(), '|', platform.platform()); r.destroy()")"
+      - name: Tests (core)
+        shell: bash
+        run: |
+          fail=0
+          for t in tests/test_core.py tests/test_new_modules.py tests/test_memory.py; do
+            echo "== $t"
+            out="out-windows-$(basename "$t").txt"
+            if ! .venv/Scripts/python -B "$t" > "$out" 2>&1; then
+              fail=1
+              echo "::error title=tests windows::$t failed: $(grep -E '^(FAIL|ERROR):' "$out" | head -12 | tr '\r\n' '; ' | cut -c1-900)"
+            fi
+            tail -60 "$out"
+          done
+          exit $fail
+      - name: Tests (AI backends, collection, chat window)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          fail=0
+          for t in tests/test_providers.py tests/test_collect.py tests/test_chat_weather.py; do
+            echo "== $t"
+            out="out-windows-$(basename "$t").txt"
+            if ! .venv/Scripts/python -B "$t" > "$out" 2>&1; then
+              fail=1
+              echo "::error title=tests windows::$t failed: $(grep -E '^(FAIL|ERROR):' "$out" | head -12 | tr '\r\n' '; ' | cut -c1-900)"
+            fi
+            tail -60 "$out"
+          done
+          exit $fail
+      - name: Self-test from source
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          .venv/Scripts/python -B mochi.pyw --selftest selftest-src-windows.json || true
+          cat selftest-src-windows.json
+          .venv/Scripts/python -B tools/ci_report.py selftest-src-windows.json "windows source"
+      - name: Build (includes the packaged self-test)
+        id: build
+        if: ${{ !cancelled() }}
+        shell: cmd
+        run: |
+          call .\build.cmd nopause > build-windows.txt 2>&1
+          set code=%errorlevel%
+          type build-windows.txt
+          exit /b %code%
+      - name: Start the built exe (stays up, one pet only, takeover, clean exit)
+        id: smoke
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          code=0
+          .venv/Scripts/python -B tools/smoke_frozen.py dist/Mochi.exe > smoke-windows.txt 2>&1 || code=$?
+          cat smoke-windows.txt
+          if [ $code -eq 0 ]; then
+            echo "::notice title=smoke windows::$(grep -E '^RESULT' smoke-windows.txt | head -1)"
+          else
+            echo "::warning title=smoke windows::$(grep -E '^\[|^RESULT' smoke-windows.txt | tr '\r\n' '; ' | cut -c1-900)"
+          fi
+          exit $code
+      - name: Report
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ -f build/meta/selftest.json ]; then
+            cp build/meta/selftest.json selftest-windows.json
+            .venv/Scripts/python -B tools/ci_report.py selftest-windows.json "windows exe" || true
+          fi
+          # 빌드나 자가 점검이 실패했으면 그 exe 는 배포 파일 이름으로 남기지 않는다 (릴리스에 올라가지 않게)
+          if [ "${{ steps.build.outcome }}" != "success" ]; then
+            [ -f dist/Mochi.exe ] && mv dist/Mochi.exe dist/Mochi-not-verified.exe
+            echo "::error title=build windows::build or packaged self-test failed; the exe was not published: $(tail -8 build-windows.txt 2>/dev/null | tr '\r\n' '  ' | cut -c1-700)"
+          fi
+          ls -la dist || true
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: mochi-windows
+          if-no-files-found: warn
+          path: |
+            dist/Mochi.exe
+            selftest-*.json
+            smoke-*.txt
+            out-*.txt
+            install-*.txt
+            build-*.txt
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --upgrade pip
+          # 미리 만들어진 꾸러미(wheel)만 설치: 인텔 맥용이 없는 최신 버전을 소스에서 빌드하려다 실패하지 않게
+          if ! .venv/bin/python -m pip install --only-binary=:all: -r requirements-dev.txt > "install-${{ matrix.arch }}.txt" 2>&1; then
+            tail -40 "install-${{ matrix.arch }}.txt"
+            echo "::error title=install ${{ matrix.arch }}::$(tail -12 "install-${{ matrix.arch }}.txt" | tr '\n' ' ' | cut -c1-900)"
+            exit 1
+          fi
+          if [ -n "$GOOGLE_CREDENTIALS_JSON" ]; then printf '%s' "$GOOGLE_CREDENTIALS_JSON" > credentials.json; fi
+          echo "::notice title=environment ${{ matrix.arch }}::$(.venv/bin/python -c "import tkinter, platform; r = tkinter.Tk(); r.withdraw(); print('Tk', r.tk.call('info', 'patchlevel'), '| Python', platform.python_version(), '|', platform.platform()); r.destroy()" 2>&1 | tail -1 | cut -c1-300)"
+      - name: Tests (core)
+        if: ${{ !cancelled() }}
+        run: |
+          fail=0
+          for t in tests/test_core.py tests/test_new_modules.py tests/test_memory.py; do
+            echo "== $t"
+            out="out-${{ matrix.arch }}-$(basename "$t").txt"
+            if ! .venv/bin/python -B "$t" > "$out" 2>&1; then
+              fail=1
+              echo "::error title=tests ${{ matrix.arch }}::$t failed: $(grep -E '^(FAIL|ERROR):' "$out" | head -12 | tr '\n' ';' | cut -c1-900) $(tail -3 "$out" | tr '\n' ' ' | cut -c1-300)"
+            fi
+            tail -60 "$out"
+          done
+          exit $fail
+      - name: Tests (AI backends, collection, chat window) - written on Windows, informative on macOS
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          fail=0
+          for t in tests/test_providers.py tests/test_collect.py tests/test_chat_weather.py; do
+            echo "== $t"
+            out="out-${{ matrix.arch }}-$(basename "$t").txt"
+            if .venv/bin/python -B "$t" > "$out" 2>&1; then
+              echo "::notice title=tests ${{ matrix.arch }}::$t passed on macOS"
+            else
+              fail=1
+              echo "::warning title=tests ${{ matrix.arch }}::$t had failures on macOS: $(grep -E '^(FAIL|ERROR):' "$out" | head -12 | tr '\n' ';' | cut -c1-900) $(tail -3 "$out" | tr '\n' ' ' | cut -c1-300)"
+            fi
+            tail -40 "$out"
+          done
+          exit $fail
+      - name: Self-test from source
+        if: ${{ !cancelled() }}
+        run: |
+          .venv/bin/python -B mochi.pyw --selftest selftest-src-macos-${{ matrix.arch }}.json > "selftest-src-${{ matrix.arch }}.txt" 2>&1 || true
+          tail -20 "selftest-src-${{ matrix.arch }}.txt"
+          cat selftest-src-macos-${{ matrix.arch }}.json || true
+          .venv/bin/python -B tools/ci_report.py selftest-src-macos-${{ matrix.arch }}.json "macos ${{ matrix.arch }} source"
+      - name: Build (includes the packaged self-test)
+        if: ${{ !cancelled() }}
+        run: |
+          if ! bash build_mac.sh > "build-${{ matrix.arch }}.txt" 2>&1; then
+            tail -80 "build-${{ matrix.arch }}.txt"
+            cp build/meta/selftest.json "selftest-macos-${{ matrix.arch }}.json" 2>/dev/null || true
+            echo "::error title=build ${{ matrix.arch }}::$(tail -12 "build-${{ matrix.arch }}.txt" | tr '\n' ' ' | cut -c1-900)"
+            exit 1
+          fi
+          tail -30 "build-${{ matrix.arch }}.txt"
+      - name: Run the app for a few seconds and take screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          APP="dist/Mochi.app/Contents/MacOS/Mochi"
+          [ -x "$APP" ] || { echo "::error title=smoke ${{ matrix.arch }}::app was not built"; exit 0; }
+          cp build/meta/selftest.json "selftest-macos-${{ matrix.arch }}.json" 2>/dev/null
+          .venv/bin/python -B tools/ci_report.py "selftest-macos-${{ matrix.arch }}.json" "macos ${{ matrix.arch }} app"
+          REAL_HOME="$HOME"
+          shot() { screencapture -x "$GITHUB_WORKSPACE/$1" 2>/dev/null || echo "::warning title=smoke::screencapture failed for $1"; }
+          run_once() {   # $1 = label, $2 = "setup" (first run) or "pet" (already set up)
+            export HOME="$RUNNER_TEMP/mochi-home-$1"
+            rm -rf "$HOME"; mkdir -p "$HOME/Library/Application Support/Mochi" "$HOME/Desktop"
+            if [ "$2" = "pet" ]; then
+              printf '%s' '{"setup_done": true, "share_memory": false, "pet": {"name": "Mochi", "character": "mochi", "city": "Seoul"}, "app": {"check_updates": false, "hotkey": ""}}' \
+                > "$HOME/Library/Application Support/Mochi/settings.json"
+            fi
+            "$APP" > "$GITHUB_WORKSPACE/run-$1-${{ matrix.arch }}.txt" 2>&1 &
+            PID=$!
+            sleep 14
+            shot "screen-$1-${{ matrix.arch }}.png"
+            if kill -0 $PID 2>/dev/null; then
+              echo "::notice title=smoke ${{ matrix.arch }}::$1: app stayed up for 14 s"
+            else
+              echo "::error title=smoke ${{ matrix.arch }}::$1: app exited early: $(tail -5 "$GITHUB_WORKSPACE/run-$1-${{ matrix.arch }}.txt" | tr '\n' ' ' | cut -c1-600)"
+            fi
+            # 한 번 더 실행하면 펫이 둘이 되지 않고 두 번째 것이 곧 끝나야 함
+            if [ "$2" = "pet" ] && kill -0 $PID 2>/dev/null; then
+              "$APP" > /dev/null 2>&1 &
+              PID2=$!
+              sleep 8
+              if kill -0 $PID2 2>/dev/null; then
+                echo "::warning title=smoke ${{ matrix.arch }}::a second start stayed running (two pets)"
+                kill -9 $PID2 2>/dev/null
+              else
+                echo "::notice title=smoke ${{ matrix.arch }}::a second start exited by itself (one pet only)"
+              fi
+            fi
+            kill $PID 2>/dev/null; sleep 2; kill -9 $PID 2>/dev/null
+            LOG="$HOME/Library/Application Support/Mochi/error.log"
+            if [ -s "$LOG" ]; then
+              cp "$LOG" "$GITHUB_WORKSPACE/errorlog-$1-${{ matrix.arch }}.txt"
+              echo "::warning title=error.log ${{ matrix.arch }} $1::$(grep -v '^[0-9T:-]* turn ' "$LOG" | head -30 | tr '\n' ' ' | cut -c1-900)"
+            fi
+            export HOME="$REAL_HOME"
+          }
+          run_once pet pet
+          run_once setup setup
+          ls -la *.png 2>/dev/null
+          exit 0
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: mochi-macos-${{ matrix.arch }}
+          if-no-files-found: warn
+          path: |
+            dist/Mochi-macOS-*.zip
+            selftest-*.json
+            selftest-src-*.txt
+            screen-*.png
+            errorlog-*.txt
+            run-*.txt
+            out-*.txt
+            install-*.txt
+            build-*.txt
+
+  publish:
+    needs: [windows, macos]
+    # 시험용 릴리스(ci-latest)는 main 에서만, 정식 릴리스는 태그에서만 (다른 브랜치를 손으로 돌린 결과가 '최신 main'을 덮어쓰지 않게).
+    # ci/ 브랜치의 결과는 따로 ci-probe 에 올리고, main 이 올라가면 지운다
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/ci/')) }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WIN_RESULT: ${{ needs.windows.result }}
+      MAC_RESULT: ${{ needs.macos.result }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish
+        run: |
+          cd out
+          ls -la
+          for f in dist/*; do [ -e "$f" ] && mv "$f" .; done 2>/dev/null || true
+          files=$(ls Mochi.exe Mochi-macOS-*.zip 2>/dev/null || true)
+          # 기록 파일: 빈 파일은 릴리스에 올릴 수 없으므로(올리다 실패함) 내용이 있는 것만
+          extra=""
+          for f in selftest-*.json selftest-src-*.txt screen-*.png errorlog-*.txt run-*.txt out-*.txt smoke-*.txt install-*.txt build-*.txt; do
+            [ -s "$f" ] && extra="$extra $f"
+          done
+          echo "windows: $WIN_RESULT / macos: $MAC_RESULT / files: $files / extra: $extra"
+          upload() {   # 파일 하나씩 올림: 하나가 실패해도 나머지는 올라가게, 실패는 알림으로 남김
+            tag="$1"; shift
+            for f in "$@"; do
+              gh release upload "$tag" "$f" --clobber > up.log 2>&1 || echo "::warning title=publish::could not upload $f: $(tr '\n' ' ' < up.log | cut -c1-300)"
+            done
+          }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            # 정식 릴리스: 펫이 새 버전을 알리는 곳이라 덜 된 파일이 올라가면 안 됨.
+            # Windows(주 배포판)가 실패했으면 만들지 않고, Mac(시험판)은 두 종류 모두 성공했을 때만 붙인다
+            if [ "$WIN_RESULT" != "success" ] || [ ! -f Mochi.exe ]; then
+              echo "::error title=release::not published: windows=$WIN_RESULT (fix the build and push a new tag)"
+              exit 1
+            fi
+            if [ "$MAC_RESULT" != "success" ]; then
+              echo "::warning title=release::macOS files were not attached (macos=$MAC_RESULT); the release has the Windows file only"
+              files="Mochi.exe"
+            fi
+            TAG="${GITHUB_REF_NAME}"
+            if ! gh release view "$TAG" > /dev/null 2>&1; then
+              gh release create "$TAG" --title "Mochi $TAG" --generate-notes > create.log 2>&1 \
+                || { echo "::error title=release::could not create the release: $(tr '\n' ' ' < create.log | cut -c1-500)"; exit 1; }
+            fi
+            for f in $files; do
+              gh release upload "$TAG" "$f" --clobber > up.log 2>&1 \
+                || { echo "::error title=release::could not upload $f: $(tr '\n' ' ' < up.log | cut -c1-400)"; exit 1; }
+            done
+          else
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              TAG="ci-latest"; TITLE="자동 빌드 (최신 main, 시험용)"
+              gh release delete ci-probe --yes --cleanup-tag > /dev/null 2>&1 || true      # 시험 브랜치의 결과는 치움
+            else
+              TAG="ci-probe"; TITLE="빌드 시험 ($GITHUB_REF_NAME)"
+            fi
+            gh release delete "$TAG" --yes --cleanup-tag > /dev/null 2>&1 || true
+            sleep 3
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TITLE" \
+              --notes "올릴 때마다 자동으로 만들어지는 시험용 파일이에요. 정식 버전은 버전 번호가 붙은 릴리스를 받으세요. (commit $GITHUB_SHA, windows: $WIN_RESULT, macos: $MAC_RESULT)" > create.log 2>&1 \
+              || { echo "::error title=publish::could not create $TAG: $(tr '\n' ' ' < create.log | cut -c1-500)"; exit 1; }
+            upload "$TAG" $files $extra
+          fi
