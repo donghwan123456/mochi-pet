@@ -705,6 +705,7 @@ class ChatLongTextTest(ChatTestBase):
             m = c.add("assistant", text)
             self.assertEqual(squash("".join(c.cv.itemcget(i, "text") for i in self.bubble_items(m))), squash(text))
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows 밖에서는 줄마다 실제 폭을 다시 재므로(설계) '다시 재지 않음' 기준이 다름")
     def test_emoji_dense_30k_paragraph_is_fast_and_still_wraps_like_tk(self):
         # 검토에서 나온 것: 이모지가 줄마다 있는 3만 자 문단은 150~215ms 가 걸렸음 (BMP 밖 글자가 든 줄을 모두 다시 쟀음).
         # 흔한 이모지는 낱글자 폭의 합이 곧 줄의 폭이라 다시 재지 않고, 합쳐지는 글자가 든 줄만 다시 잼
@@ -1102,6 +1103,7 @@ class ChatPendingTest(ChatTestBase):
         self.assertFalse(c.send_pending())                      # 두 번 보내지 않음
         self.assertIsNone(c._pend_job)
 
+    @unittest.skipUnless(sys.platform == "win32", "글꼴 폭 기준이 Windows (맥에서는 참고용)")
     def test_pending_preview_fits_the_window_width(self):
         # 예전엔 미리보기를 글자 수(38자)로 잘라서, 한글 서른 자쯤부터 기본 창(420px) 밖으로 나가고 '…' 도 안 보였음
         c = self.chat

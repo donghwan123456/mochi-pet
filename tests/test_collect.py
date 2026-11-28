@@ -2011,7 +2011,9 @@ class MacByConstructionTest(unittest.TestCase):
         self.assertEqual((out["collect_again"], out["state"]), ("", f"{support}/Mochi/local_import_state.json"))
         # 웹 동기화
         self.assertEqual(out["sync"], {"error": websync.WIN_ONLY_MSG})
-        self.assertEqual((out["login"], out["cleanup"], out["browser"]), (websync.WIN_ONLY_MSG, False, None))
+        self.assertEqual((out["login"], out["cleanup"]), (websync.WIN_ONLY_MSG, False))
+        if sys.platform != "darwin":                                                  # 진짜 맥에는 크롬이 깔려 있을 수 있음
+            self.assertIsNone(out["browser"])
         self.assertEqual(out["flags"], [False, False, False, False, True])
         self.assertEqual(out["bridge"], [1, "[ChatGPT]\n사용자: mac bridge line"])
 

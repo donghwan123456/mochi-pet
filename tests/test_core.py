@@ -216,8 +216,11 @@ class PlatformTest(unittest.TestCase):
 
         def starter(key, version, timeout):                           # 나중에 실행된 쪽 (다른 스레드 = 다른 프로그램인 셈)
             inst = osapi.Instance(name)
-            out[key] = (inst.already, inst.replace_old(version, timeout=timeout) if inst.already else None)
-            if out[key][1]:                                           # 이어받았으면 진짜 펫처럼: 누군지 적어 두고 계속 켜져 있음
+            # 펫이 되는 길은 둘: 켜질 때 자리가 비어 있었거나(already=False), 비켜 달라고 해서 이어받았거나.
+            # (예전 펫이 비키는 순간에 켜진 쪽은 기다리지 않고 바로 자리를 잡을 수 있음 — 그래도 펫은 하나뿐이어야 함)
+            pet_now = (not inst.already) or inst.replace_old(version, timeout=timeout)
+            out[key] = (inst.already, pet_now)
+            if out[key][1]:                                           # 펫이 됐으면 진짜 펫처럼: 누군지 적어 두고 계속 켜져 있음
                 inst.announce(version)
                 hold.wait(20)
                 inst.release()                                        # 꺼짐 (진짜로는 프로세스가 끝나면서 한꺼번에 풀림)

@@ -289,12 +289,23 @@ def set_app_icon(root):
 
 def setup_pet_window(root):
     """테두리 없는 항상-위 투명 창으로 만들고, 캔버스 배경에 쓸 '투명' 색 이름을 돌려줌"""
+    if MAC:
+        # 자동 빌드 화면 사진에서 확인: Tk 9(맥)에서는 overrideredirect 만으로는 제목 표시줄(신호등 버튼)이 남아 있었음
+        # → 창 종류 자체를 '테두리 없음(plain)'으로 바꿈. 이미 떠 있는 창이면 내렸다 다시 올려야 바뀐 모양이 적용됨
+        try:
+            root.tk.call("::tk::unsupported::MacWindowStyle", "style", root._w, "plain", "none")
+        except Exception:
+            pass
+        mapped = bool(root.winfo_viewable())
     root.overrideredirect(True)
     root.attributes("-topmost", True)
     if MAC:
         try:
             root.attributes("-transparent", True)
             root.config(bg="systemTransparent")
+            if mapped:
+                root.withdraw()
+                root.deiconify()
             return "systemTransparent"
         except Exception:
             return root.cget("bg")
