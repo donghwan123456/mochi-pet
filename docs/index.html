@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모찌 — 바탕화면 AI 펫</title>
+<meta name="description" content="바탕화면 위를 돌아다니며 캘린더 일정을 챙겨주고 대화하는 데스크톱 펫 프로그램">
+<style>
+  :root { --bg:#fffaf3; --card:#fff; --line:#e8dccf; --text:#4a3a30; --sub:#8f7f74; --accent:#ff8da1; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; line-height:1.7; }
+  main { max-width:720px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:2rem; margin:0 0 6px; }
+  .tag { color:var(--sub); margin-bottom:28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:16px; }
+  h2 { font-size:1.1rem; margin:0 0 10px; }
+  ul { padding-left:20px; margin:0; }
+  a { color:#d9657e; }
+  footer { color:var(--sub); font-size:.85rem; margin-top:32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>모찌 (Mochi)</h1>
+  <div class="tag">바탕화면 위를 돌아다니며 일정을 챙겨주는 AI 펫 · Windows</div>
+
+  <div class="card">
+    <h2>무엇을 하나요</h2>
+    <ul>
+      <li>작업표시줄 위를 걸어 다니고, 클릭하면 반응하는 데스크톱 펫이에요.</li>
+      <li>구글 캘린더 일정을 읽어 이틀 전·하루 전·당일·시작 직전에 말풍선으로 알려줘요.</li>
+      <li>채팅창에서 일정을 묻거나 "토요일 2시에 치과 넣어줘"처럼 말하면 확인 후 캘린더에 추가해요.</li>
+      <li>사용자가 고른 AI(Claude 또는 ChatGPT) 계정으로 대화하고, 대화 중 알게 된 내용을 기억해요.</li>
+      <li>캐릭터 8종 중 고르거나 내 이미지로 캐릭터를 만들 수 있어요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>어떻게 동작하나요</h2>
+    <ul>
+      <li>모든 데이터(설정, 기억, 대화 기록, 로그인 토큰)는 <b>사용자 PC 안에만</b> 저장돼요. 별도 서버가 없어요.</li>
+      <li>구글 캘린더 접근은 사용자가 직접 구글 로그인으로 허용한 뒤에만, 일정 읽기와 사용자가 요청한 일정 추가에만 사용돼요.</li>
+      <li>AI 대화 내용은 사용자가 선택해 연결한 AI 서비스(Anthropic 또는 OpenAI)로만 전송돼요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>문서</h2>
+    <ul>
+      <li><a href="privacy.html">개인정보처리방침</a></li>
+    </ul>
+  </div>
+
+  <footer>문의: 프로그램 설정 화면의 지원 이메일로 연락해 주세요.</footer>
+</main>
+</body>
+</html>

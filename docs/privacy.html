@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 — 모찌</title>
+<style>
+  :root { --bg:#fffaf3; --card:#fff; --line:#e8dccf; --text:#4a3a30; --sub:#8f7f74; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; line-height:1.75; }
+  main { max-width:720px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  .date { color:var(--sub); margin-bottom:28px; }
+  h2 { font-size:1.05rem; margin:28px 0 8px; }
+  ul { padding-left:20px; margin:0; }
+  a { color:#d9657e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>개인정보처리방침</h1>
+  <div class="date">모찌(Mochi) 데스크톱 펫 · 시행일 2026-11-28</div>
+
+  <p>모찌(이하 "앱")는 사용자의 Windows PC에서 실행되는 데스크톱 프로그램입니다. 앱은 별도의 서버를 운영하지 않으며,
+  개발자는 사용자의 데이터를 수집·저장·열람하지 않습니다.</p>
+
+  <h2>1. 앱이 다루는 정보</h2>
+  <ul>
+    <li><b>구글 캘린더 일정</b>: 사용자가 구글 계정 로그인으로 허용한 경우, 앱은 다가오는 일정(제목, 시간, 장소)을 읽어 알림을 띄우고
+      대화에서 답하는 데 사용합니다. 일정 추가는 사용자가 요청하고 확인창에서 승인한 경우에만 수행합니다.</li>
+    <li><b>대화 내용과 기억</b>: 사용자가 앱의 채팅창에 입력한 내용, AI의 답변, 대화 중 저장한 메모는 사용자 PC에만 저장됩니다.</li>
+    <li><b>설정과 로그인 정보</b>: 앱 설정, 구글 로그인 토큰, 사용자가 입력한 API 키 또는 AI 서비스 로그인 정보는 사용자 PC의
+      <code>%APPDATA%\Mochi</code> 폴더에만 저장됩니다.</li>
+  </ul>
+
+  <h2>2. 정보가 전송되는 곳</h2>
+  <ul>
+    <li><b>Google</b>: 캘린더 일정을 읽고 추가하기 위해 Google Calendar API와 통신합니다. 전송 범위는 사용자가 허용한 구글 캘린더 권한
+      (<code>calendar.events</code>)에 한정됩니다.</li>
+    <li><b>AI 서비스 (Anthropic 또는 OpenAI)</b>: 사용자가 선택해 연결한 서비스에 대화 내용과, 답변에 필요한 범위의 일정 요약·기억 메모가 전송됩니다.
+      어떤 서비스에 연결할지는 사용자가 직접 선택하며, 연결하지 않으면 전송되지 않습니다.</li>
+    <li>그 밖의 제3자에게 정보를 제공하지 않습니다. 개발자에게도 전송되지 않습니다.</li>
+  </ul>
+
+  <h2>3. Google 사용자 데이터에 관한 약속</h2>
+  <p>앱의 Google API 사용은 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">
+  Google API 서비스 사용자 데이터 정책</a>(제한적 사용 요건 포함)을 준수합니다. 구글 캘린더 데이터는 앱의 기능(일정 알림, 일정 질문 답변,
+  사용자가 요청한 일정 추가) 제공 목적으로만 사용하며, 광고·판매·프로파일링에 사용하지 않습니다.</p>
+
+  <h2>4. 보관과 삭제</h2>
+  <ul>
+    <li>모든 데이터는 사용자 PC에만 보관되며, 사용자가 언제든지 삭제할 수 있습니다.</li>
+    <li>구글 연결 해제: 앱 설정 → 캘린더 → "연결 해제", 또는 <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">
+      Google 계정 권한 페이지</a>에서 앱 접근 권한을 제거할 수 있습니다.</li>
+    <li>기억·대화 기록 삭제: 앱 설정 → "기억 모두 지우기". <code>%APPDATA%\Mochi</code> 폴더를 삭제하면 모든 데이터가 초기화됩니다.</li>
+  </ul>
+
+  <h2>5. 아동의 개인정보</h2>
+  <p>앱은 만 14세 미만 아동을 대상으로 하지 않습니다.</p>
+
+  <h2>6. 변경</h2>
+  <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 갱신합니다.</p>
+
+  <h2>7. 문의</h2>
+  <p>앱의 Google 로그인 화면과 설정 화면에 표시된 지원 이메일로 문의해 주세요.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# ---- 비밀/개인 정보 (절대 올리지 말 것)
+credentials.json
+client_secret*.json
+*token*.json
+*.key
+.env
+
+# ---- 파이썬
+.venv/
+__pycache__/
+*.pyc
+
+# ---- 빌드 산출물
+build/
+dist/
+*.spec
+
+# ---- 사용자 데이터 (혹시 폴더 안에 생겼을 때)
+settings.json
+memory.json
+chat_log.jsonl
+sent.json
+
+# ---- 에디터/OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
