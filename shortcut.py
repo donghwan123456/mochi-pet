@@ -93,9 +93,10 @@ def _write(lnk, sp):
     env = dict(os.environ, MOCHI_LNK=str(lnk), MOCHI_EXE=sp["exe"], MOCHI_ARGS=sp["args"], MOCHI_CWD=sp["cwd"],
                MOCHI_ICON=sp["icon"], MOCHI_DESC="모찌 실행")
     r = subprocess.run([str(ps), "-NoProfile", "-NonInteractive", "-Command", _PS], env=env, stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW, timeout=60)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW, timeout=60)
     if r.returncode != 0 or not lnk.exists():
-        raise RuntimeError(f"바탕화면 아이콘을 만들지 못했어요 (코드 {r.returncode})")
+        why = " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[:400]
+        raise RuntimeError(f"바탕화면 아이콘을 만들지 못했어요 (코드 {r.returncode}): {why}")
 
 
 def apply(enabled):
