@@ -307,6 +307,19 @@ class ShortcutTest(unittest.TestCase):
         self.assertEqual(sc.apply(True), "created")                   # 설정에서 다시 켜면 만듦
 
     @unittest.skipUnless(sys.platform == "win32", "바탕화면 아이콘은 Windows 에서만")
+    def test_name_outside_the_system_codepage(self):
+        """영어 윈도우에서 '모찌' 가 '??' 로 깨져 저장에 실패하던 문제: 한국어 윈도우에서도 재현되게 시스템 글자에 없는 이모지를 넣어 봄"""
+        real = self.sc.NAME
+        try:
+            self.sc.NAME = "모찌🍡"
+            self.assertEqual(self.sc.apply(True), "created")
+            self.assertTrue(self.sc.path().exists())
+            self.assertEqual([p.name for p in self.sc.path().parent.glob("mochi-tmp-*")], [])     # 임시 파일이 남지 않음
+            self.assertEqual(self.sc.apply(False), "removed")
+        finally:
+            self.sc.NAME = real
+
+    @unittest.skipUnless(sys.platform == "win32", "바탕화면 아이콘은 Windows 에서만")
     def test_turning_off_leaves_a_user_made_icon(self):
         lnk = self.sc.path()
         lnk.parent.mkdir(parents=True, exist_ok=True)

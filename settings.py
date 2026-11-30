@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 HOMEPAGE = "https://donghwan123456.github.io/mochi-pet/"
 REPO_URL = "https://github.com/donghwan123456/mochi-pet"       # 새 버전 받는 곳·문의(Issues)
 UPDATE_URL = HOMEPAGE + "version.json"      # {"version": "1.0.1", "url": "받는 곳", "notes": "바뀐 점"} — 하루 한 번 확인
