@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.2",
   "url": "https://github.com/donghwan123456/mochi-pet/releases/latest",
-  "notes": "첫 정식 버전"
+  "notes": "바탕화면 모찌 아이콘, 오른쪽 클릭 메뉴가 작업 표시줄 뒤로 숨던 문제 수정"
 }
