@@ -263,5 +263,65 @@ class SystemTest(unittest.TestCase):
         self.assertFalse(autostart.apply(False, name))
 
 
+class ShortcutTest(unittest.TestCase):
+    """바탕화면 아이콘: 사용자 폴더를 임시 폴더로 바꿨으니 진짜 바탕화면이 아니라 그 안의 Desktop 에 만들어져야 함"""
+
+    def setUp(self):
+        import shortcut
+        self.sc = shortcut
+        shortcut.apply(False)
+        if shortcut.path().exists():
+            shortcut.path().unlink()
+
+    tearDown = setUp
+
+    def test_sandboxed_desktop(self):
+        import shortcut
+        self.assertEqual(os.path.normcase(str(shortcut.desktop_dir())), os.path.normcase(os.path.join(SANDBOX, "Desktop")))
+
+    def test_spec_has_no_autostart_flag(self):
+        sp = self.sc.spec()
+        self.assertNotIn("--autostart", sp["args"])
+        self.assertTrue(sp["icon"].lower().endswith((".ico", ".exe")), sp["icon"])
+
+    @unittest.skipUnless(sys.platform == "win32", "바탕화면 아이콘은 Windows 에서만")
+    def test_create_move_remove_and_user_deleted(self):
+        sc = self.sc
+        lnk = sc.path()
+        self.assertEqual(sc.apply(True), "created")
+        self.assertTrue(lnk.exists())
+        self.assertEqual(sc.apply(True), "same")                      # 그대로면 PowerShell 을 다시 띄우지 않음
+        real = sc.spec
+        try:                                                          # exe 를 옮긴 것처럼: 아이콘이 가리키는 곳을 고침
+            sc.spec = lambda: dict(real(), exe=real()["exe"] + "x")
+            self.assertEqual(sc.apply(True), "updated")
+        finally:
+            sc.spec = real
+        self.assertEqual(sc.apply(True), "updated")
+        self.assertEqual(sc.apply(False), "removed")
+        self.assertFalse(lnk.exists())
+        self.assertEqual(sc.apply(True), "created")                   # 다시 켜면 다시 만듦
+        lnk.unlink()                                                  # 사용자가 바탕화면에서 지움 → 다시 만들지 않음
+        self.assertEqual(sc.apply(True), "gone")
+        self.assertFalse(lnk.exists())
+        self.assertEqual(sc.apply(True), "created")                   # 설정에서 다시 켜면 만듦
+
+    @unittest.skipUnless(sys.platform == "win32", "바탕화면 아이콘은 Windows 에서만")
+    def test_turning_off_leaves_a_user_made_icon(self):
+        lnk = self.sc.path()
+        lnk.parent.mkdir(parents=True, exist_ok=True)
+        lnk.write_bytes(b"user")                                      # 사용자가 직접 만든 같은 이름 파일
+        self.assertEqual(self.sc.apply(False), "none")
+        self.assertTrue(lnk.exists())
+
+    def test_other_os_does_nothing(self):
+        real = self.sc.WIN
+        try:
+            self.sc.WIN = False
+            self.assertEqual(self.sc.apply(True), "none")
+        finally:
+            self.sc.WIN = real
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

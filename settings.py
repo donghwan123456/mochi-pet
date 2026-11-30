@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 HOMEPAGE = "https://donghwan123456.github.io/mochi-pet/"
 REPO_URL = "https://github.com/donghwan123456/mochi-pet"       # 새 버전 받는 곳·문의(Issues)
 UPDATE_URL = HOMEPAGE + "version.json"      # {"version": "1.0.1", "url": "받는 곳", "notes": "바뀐 점"} — 하루 한 번 확인
@@ -78,6 +78,7 @@ DEFAULTS = {
     "pet": {"name": "모찌", "character": "mochi", "city": "서울"},
     "app": {
         "autostart": False,            # 윈도우 로그인 시 자동 실행 (사용자가 켜야 함)
+        "desktop_icon": True,          # 바탕화면에 모찌 아이콘 (Windows, 첫 설정에서 기본 켜짐. 지우면 꺼짐으로 바뀜)
         "hide_on_fullscreen": True,    # 전체화면 앱·발표·게임 중에는 숨기기 (방해 금지)
         "hide_from_capture": False,    # 화면 공유·녹화·캡처에 펫과 대화창이 안 찍히게 (일정 제목 등이 남에게 보이지 않도록)
         "hotkey": "ctrl+alt+m",        # 어디서든 대화창 열기/닫기 (비우면 끔)

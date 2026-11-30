@@ -256,18 +256,21 @@ class CanvasMenu(tk.Toplevel):
         self.H = H
         self.cv = tk.Canvas(self, width=self.W, height=self.H, bg=bg, highlightthickness=0)
         self.cv.pack()
-        # 화면 밖으로 나가지 않게: 주 모니터가 아니라 모니터 전체(가상 화면) 기준 (다른 모니터의 창에서 연 메뉴가 주 모니터로 튀지 않게)
+        # 화면 밖·작업 표시줄 뒤로 나가지 않게: 누른 곳이 있는 모니터의 작업 영역 기준.
+        # 아래가 모자라면(펫은 보통 작업 표시줄 바로 위) 누른 곳 위로 펴고, 오른쪽이 모자라면 왼쪽으로 폄 (보통 메뉴처럼)
+        x, y = int(x), int(y)
         left, top, right, bottom = 0, 0, self.winfo_screenwidth(), self.winfo_screenheight()
-        if sys.platform == "win32":
-            try:
-                import ctypes
-                g = ctypes.windll.user32.GetSystemMetrics
-                left, top = g(76), g(77)                        # SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN
-                right, bottom = left + g(78), top + g(79)       # SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
-            except Exception:
-                pass
-        x = max(left, min(x, right - self.W - 4))
-        y = max(top, min(y, bottom - self.H - 4))
+        try:
+            import osapi
+            left, top, right, bottom = osapi.work_area_at(x, y, self)
+        except Exception:
+            pass
+        if x + self.W > right - 4:
+            x -= self.W
+        if y + self.H > bottom - 4:
+            y -= self.H
+        x = max(left + 4, min(x, right - self.W - 4))
+        y = max(top + 4, min(y, bottom - self.H - 4))
         self.geometry(f"{self.W}x{self.H}+{x}+{y}")
         self.hot = None
         self.draw()

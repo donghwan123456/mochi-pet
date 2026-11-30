@@ -858,6 +858,11 @@ class SetupWindow(tk.Toplevel):
                        + " 자동으로 실행 (펫이 꺼져 있으면 알림·브리핑이 안 와요)",
                        variable=self.autostart_var, font=(FONT, 10), bg=C["card"], fg=C["text"],
                        activebackground=C["card"], selectcolor="white").pack(anchor="w")
+        self.icon_var = tk.BooleanVar(value=bool(app.get("desktop_icon", True)))
+        if osapi.WIN:
+            tk.Checkbutton(card.body, text="바탕화면에 모찌 아이콘 만들기 (더블클릭하면 펫이 켜지거나 화면에 다시 나와요)",
+                           variable=self.icon_var, font=(FONT, 10), bg=C["card"], fg=C["text"],
+                           activebackground=C["card"], selectcolor="white").pack(anchor="w", pady=(6, 0))
         self.dnd_var = tk.BooleanVar(value=bool(app.get("hide_on_fullscreen", True)))
         self.capture_var = tk.BooleanVar(value=bool(app.get("hide_from_capture")))
         self.hotkey_var = tk.StringVar(value=app.get("hotkey", "ctrl+alt+m") or "")
@@ -1007,6 +1012,7 @@ class SetupWindow(tk.Toplevel):
         self.briefing_touched = self.cfg["briefing"] != self._briefing0
         app = self.cfg.setdefault("app", {})
         app["autostart"] = bool(self.autostart_var.get())
+        app["desktop_icon"] = bool(self.icon_var.get())
         app["hide_on_fullscreen"] = bool(self.dnd_var.get())
         app["hide_from_capture"] = bool(self.capture_var.get())
         app["check_updates"] = bool(self.update_var.get())

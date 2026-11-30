@@ -94,6 +94,7 @@ INSTANCE.announce(settings.VERSION)  # 펫이 되자마자 '누가 켜져 있는
 settings.migrate_local()             # 덩치 큰 폴더를 로밍되지 않는 위치로 (한 번만, 다른 모듈 import 전에)
 
 import autostart     # noqa: E402
+import shortcut      # noqa: E402
 import bridge        # noqa: E402
 import briefing      # noqa: E402
 import characters    # noqa: E402
@@ -325,6 +326,7 @@ class Pet:
         root.after(20_000, self.tick_briefing)
         if cfg.get("setup_done"):
             self.apply_autostart()
+            root.after(8_000, self.apply_shortcut)          # 켜자마자 하지 않음 (PowerShell 을 띄우므로 첫 화면이 다 뜬 뒤에)
         root.report_callback_exception = lambda *info: log_error("tk", info)
         self.place()
         self.loop()
@@ -392,6 +394,9 @@ class Pet:
         self.sprite = sprite.load(self.S, cfg)
         self.root.title(self.name)
         self.apply_autostart()
+        if bool(old.get("app", {}).get("desktop_icon", True)) != bool(cfg.get("app", {}).get("desktop_icon", True)) \
+                or not old.get("setup_done"):
+            self.apply_shortcut()       # 첫 설정을 마쳤거나 체크를 바꿨을 때만 (저장할 때마다 PowerShell 을 띄우지 않음)
         self.apply_app()
         try:
             self.mem.reload()           # 설정 창에서 기억을 가져왔거나 고쳤을 수 있음
@@ -505,6 +510,20 @@ class Pet:
         except Exception:
             log_error("autostart")
 
+    def apply_shortcut(self):
+        """설정의 '바탕화면에 모찌 아이콘 만들기'를 반영 (작업 스레드에서). exe 를 옮겼으면 아이콘이 가리키는 곳도 고침"""
+        want = bool(self.cfg.get("app", {}).get("desktop_icon", True))
+        if not osapi.WIN or (want and settings.TEMP_RUN):
+            return      # 압축 파일 안에서 바로 실행된 경우: 곧 사라질 위치를 가리키는 아이콘을 만들지 않음
+
+        def work():
+            try:
+                if shortcut.apply(want) == "gone":
+                    self.q.put(("shortcut_gone", None, False))
+            except Exception:
+                log_error("shortcut")
+        threading.Thread(target=work, daemon=True).start()
+
     def apply_app(self):
         """설정의 '대화창 단축키'와 '화면 공유에 안 보이게'를 반영 (시작할 때와 설정을 저장할 때)"""
         try:
@@ -615,7 +634,7 @@ class Pet:
         def work():
             # 등록 해제 → 다른 AI 앱이 띄워 둔 기억 도구 끝내기 → 그 파일 삭제.
             # (끝내지 않으면 실행 중이라 파일이 안 지워지고, 데이터를 지운 뒤에도 그 도구가 폴더를 다시 만들어 새 기억을 적음)
-            for job in (lambda: autostart.apply(False), integrations.unregister_all, proc.kill_helpers,
+            for job in (lambda: autostart.apply(False), lambda: shortcut.apply(False), integrations.unregister_all, proc.kill_helpers,
                         getattr(integrations, "remove_helper", lambda: None)):
                 try:
                     job()
@@ -2132,6 +2151,12 @@ class Pet:
             elif kind == "uninstalled":
                 self.finish_uninstall(text)
                 return
+            elif kind == "shortcut_gone":       # 사용자가 바탕화면 아이콘을 지움 → 설정도 꺼짐으로 (다시 만들지 않음)
+                self.cfg.setdefault("app", {})["desktop_icon"] = False
+                try:
+                    settings.save(self.cfg)
+                except Exception:
+                    log_error("shortcut save")
             elif kind == "update":
                 self.update_found(text)
             elif kind == "ai_ready":

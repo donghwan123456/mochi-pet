@@ -14,7 +14,7 @@ import tempfile
 import traceback
 
 MODULES = ("settings", "osapi", "proc", "diag", "ui", "characters", "sprite", "memory", "memory_import", "mcp_server",
-           "reminders", "briefing", "dnd", "autostart", "hotkey", "nudges", "gcal", "weather", "bridge", "websync",
+           "reminders", "briefing", "dnd", "autostart", "shortcut", "hotkey", "nudges", "gcal", "weather", "bridge", "websync",
            "local_import", "integrations", "providers", "chat_ui", "setup_ui")
 
 ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//mochi//selftest//KO\r\nBEGIN:VEVENT\r\nUID:selftest-1\r\n"

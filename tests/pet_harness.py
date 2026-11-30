@@ -23,7 +23,9 @@ import settings                                   # noqa: E402
 assert str(settings.DATA_DIR).startswith(SB), settings.DATA_DIR
 import autostart                                  # noqa: E402
 autostart.NAME = "MochiPetHarness"                # 진짜 시작 프로그램 항목은 건드리지 않게
-import integrations                               # noqa: E402
+import shortcut                                   # noqa: E402
+assert str(shortcut.desktop_dir()).startswith(SB), shortcut.desktop_dir()     # 바탕화면 아이콘도 임시 폴더 안에만
+import integrations                              # noqa: E402
 INTEG = []
 integrations.register_all = lambda force=False: (INTEG.append("register") or {"claude_desktop": "none", "claude_code": "added", "codex": "none"})
 integrations.unregister_all = lambda: (INTEG.append("unregister") or {"claude_desktop": "none", "claude_code": "removed", "codex": "none"})
@@ -552,6 +554,9 @@ win.update_idletasks()
 check("settings has briefing fields", hasattr(win, "brief_enabled") and hasattr(win, "interests_var")
       and hasattr(win, "autostart_var") and hasattr(win, "dnd_var"))
 check("autostart default off", win.autostart_var.get() is False)
+check("desktop icon default on (first setup)", win.icon_var.get() is True)
+check("desktop icon goes to the sandbox, not the real desktop",
+      os.path.normcase(str(shortcut.desktop_dir())).startswith(os.path.normcase(os.environ["USERPROFILE"])), str(shortcut.desktop_dir()))
 check("interests prefilled", win.interests_var.get() == "AI, 야구", win.interests_var.get())
 win.interests_var.set("AI，  반도체, ,야구")
 win.autostart_var.set(False)

@@ -404,6 +404,29 @@ def work_area(root=None):
     return 0, 0, w, h
 
 
+if WIN:
+    class _MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", ctypes.c_uint32), ("rcMonitor", _RECT), ("rcWork", _RECT), ("dwFlags", ctypes.c_uint32)]
+
+
+def work_area_at(x, y, root=None):
+    """(x, y) 가 있는 모니터에서 창을 놓을 수 있는 영역 (작업 표시줄 제외). 모니터가 여러 대여도 그 모니터 기준"""
+    if WIN:
+        try:
+            _u32.MonitorFromPoint.restype = ctypes.c_void_p
+            _u32.MonitorFromPoint.argtypes = (_POINT, ctypes.c_uint32)
+            _u32.GetMonitorInfoW.argtypes = (ctypes.c_void_p, ctypes.POINTER(_MONITORINFO))
+            mon = _u32.MonitorFromPoint(_POINT(int(x), int(y)), 2)          # MONITOR_DEFAULTTONEAREST
+            mi = _MONITORINFO()
+            mi.cbSize = ctypes.sizeof(mi)
+            if mon and _u32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                r = mi.rcWork
+                return r.l, r.t, r.r, r.b
+        except Exception:
+            pass
+    return work_area(root)
+
+
 # ====================================================================== 입력
 def caret_pos():
     """포커스된 앱의 입력 커서(캐럿) 화면 좌표. 못 얻으면 None (브라우저·전자앱·macOS 는 보통 None)"""
